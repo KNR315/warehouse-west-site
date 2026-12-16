@@ -8,7 +8,7 @@ if DEST.exists():
     shutil.rmtree(DEST)
 DEST.mkdir()
 for name in (
-    "index.html", "404.html", ".nojekyll", "_headers", "robots.txt",
+    "index.html", "404.html", "sw.js", ".nojekyll", "_headers", "robots.txt",
     "site.webmanifest", "favicon.ico", "favicon.svg", "apple-touch-icon.png",
     "icon-192.png", "icon-512.png", "og-image.jpg",
 ):

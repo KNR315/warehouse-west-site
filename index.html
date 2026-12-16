@@ -25,6 +25,7 @@
 <link rel="preload" href="img/warehouse-west-brand.webp" as="image" type="image/webp">
 <link rel="preload" href="fonts/big-shoulders-display-latin-900-normal.woff2" as="font" type="font/woff2" crossorigin>
 <script type="application/ld+json">{"@context": "https://schema.org", "@type": "EventVenue", "name": "Warehouse West Event Collective", "address": {"@type": "PostalAddress", "streetAddress": "1397 Hamilton Ave", "addressLocality": "St. Louis", "addressRegion": "MO", "postalCode": "63112", "addressCountry": "US"}, "telephone": "+1-314-276-2959", "email": "Warehousewest@icloud.com", "priceRange": "$500–$1,000", "url": "https://knr315.github.io/warehouse-west-site/", "image": "https://knr315.github.io/warehouse-west-site/og-image.jpg", "sameAs": ["https://instagram.com/warehousewest"]}</script>
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "What's the difference between the spaces?", "acceptedAnswer": {"@type": "Answer", "text": "The ground floor splits into two sides: the Bar Side with the stone bar and café seating, and the Stage Side with the stage riser, booths and garage doors. Book one side, both sides together, or the Upstairs for major parties and events."}}, {"@type": "Question", "name": "How do I book?", "acceptedAnswer": {"@type": "Answer", "text": "Send a request from the Book tab. We reply within 24 hours to confirm your date and details. Nothing is charged when you send a request."}}, {"@type": "Question", "name": "Can I bring my own caterer, DJ or decorator?", "acceptedAnswer": {"@type": "Answer", "text": "Yes. Food vendors must be licensed and insured, and every vendor needs venue approval ahead of time."}}, {"@type": "Question", "name": "Can I tour the space first?", "acceptedAnswer": {"@type": "Answer", "text": "Yes. Mention it in your request or call us and we'll set up a time."}}, {"@type": "Question", "name": "What's included?", "acceptedAnswer": {"@type": "Answer", "text": "Tables and chairs, house lighting and private use of the space you book."}}]}</script>
 <style>
 @font-face{font-family:"Big Shoulders Display";font-style:normal;font-weight:800;font-display:swap;src:url(fonts/big-shoulders-display-latin-800-normal.woff2) format("woff2")}
 @font-face{font-family:"Big Shoulders Display";font-style:normal;font-weight:900;font-display:swap;src:url(fonts/big-shoulders-display-latin-900-normal.woff2) format("woff2")}
@@ -62,6 +63,7 @@ p{margin:0}
 :focus-visible{outline:2px solid var(--gold);outline-offset:3px;border-radius:4px}
 .wrap{max-width:var(--max);margin-inline:auto;padding-inline:var(--gut)}
 .eyebrow{font:500 11px/1 var(--f-mono);letter-spacing:.16em;text-transform:uppercase;color:var(--gold)}
+[tabindex="-1"]:focus{outline:none}
 .display{font:900 clamp(44px,7vw,92px)/.86 var(--f-display);text-transform:uppercase}
 .display em{font:italic 400 .6em/1 var(--f-serif);color:var(--gold);text-transform:none}
 .sub{color:var(--mute);font-size:17px;max-width:54ch}
@@ -318,7 +320,7 @@ main{padding-top:calc(var(--nav) + env(safe-area-inset-top,0px))}
     <div class="wrap home-in">
       <div class="hero-copy">
         <span class="addr"><span class="dot"></span>1397 Hamilton Ave · St. Louis</span>
-        <h1 class="h1">More than a venue.<span>It's a movement.</span></h1>
+        <h1 class="h1" tabindex="-1">More than a venue.<span>It's a movement.</span></h1>
         <p class="sub">A raw, versatile warehouse for parties, showcases, shoots and pop-ups. Pick a space, pick a date, and we'll reply within 24 hours.</p>
         <div class="row">
           <a class="btn btn-gold" href="#book">Book a date →</a>
@@ -336,7 +338,7 @@ main{padding-top:calc(var(--nav) + env(safe-area-inset-top,0px))}
       <div class="view-head">
         <div>
           <span class="eyebrow">The spaces</span>
-          <h2 class="display">Choose your <em>floor.</em></h2>
+          <h2 class="display" tabindex="-1">Choose your <em>floor.</em></h2>
         </div>
         <p class="sub">Tap a space on the building to see it. Rent one side, take the whole floor, or go upstairs for the big nights.</p>
       </div>
@@ -367,7 +369,7 @@ main{padding-top:calc(var(--nav) + env(safe-area-inset-top,0px))}
           <p class="hint">Both sides together is the best value.</p>
         </div>
         <article class="detail" aria-live="polite">
-          <div class="shot"><span class="badge" id="dBadge"></span><img id="dImg" src="img/floor.jpg" alt=""></div>
+          <div class="shot"><span class="badge" id="dBadge"></span><img id="dImg" src="img/floor.jpg" alt="" width="1024" height="591" decoding="async"></div>
           <div class="d-body">
             <div class="d-top">
               <h3 id="dName"></h3>
@@ -388,7 +390,7 @@ main{padding-top:calc(var(--nav) + env(safe-area-inset-top,0px))}
       <div class="view-head">
         <div>
           <span class="eyebrow">Events</span>
-          <h2 class="display">What are you <em>throwing?</em></h2>
+          <h2 class="display" tabindex="-1">What are you <em>throwing?</em></h2>
         </div>
         <div class="chips" id="evFilter"></div>
       </div>
@@ -402,7 +404,7 @@ main{padding-top:calc(var(--nav) + env(safe-area-inset-top,0px))}
       <div class="view-head">
         <div>
           <span class="eyebrow">Book</span>
-          <h2 class="display">Three steps. <em>That's it.</em></h2>
+          <h2 class="display" tabindex="-1">Three steps. <em>That's it.</em></h2>
         </div>
         <p class="sub">Sending a request doesn't charge you. We confirm your date and details within 24 hours.</p>
       </div>
@@ -448,7 +450,7 @@ main{padding-top:calc(var(--nav) + env(safe-area-inset-top,0px))}
         </form>
 
         <aside class="card sum" aria-label="Your request">
-          <div class="shot"><img id="sImg" src="img/floor.jpg" alt=""></div>
+          <div class="shot"><img id="sImg" src="img/floor.jpg" alt="" width="1024" height="591" decoding="async"></div>
           <div class="sum-in">
             <span class="eyebrow">Your request</span>
             <h3 id="sSpace"></h3>
@@ -465,15 +467,19 @@ main{padding-top:calc(var(--nav) + env(safe-area-inset-top,0px))}
 
       <div class="card result" id="done" hidden>
         <span class="eyebrow">Request sent</span>
-        <h3>You're on <em>our radar.</em></h3>
+        <h3 tabindex="-1">You're on <em>our radar.</em></h3>
         <p class="sub" id="doneMsg"></p>
-        <button class="btn btn-ghost" type="button" id="again">Send another request</button>
+        <div class="row">
+          <button class="btn btn-gold" type="button" id="hold">Hold the date in my calendar</button>
+          <button class="btn btn-ghost" type="button" id="again">Send another request</button>
+        </div>
+        <p class="sub" style="font-size:13px">The calendar entry is marked tentative. Your date is confirmed only when we reply.</p>
       </div>
 
       <div class="card result" id="fallback" hidden>
         <span class="eyebrow">One more step</span>
-        <h3>Send it <em>by email.</em></h3>
-        <p class="sub">Your request couldn't reach our inbox automatically. Copy it and email it to us. Nothing was lost.</p>
+        <h3 tabindex="-1">Send it <em>by email.</em></h3>
+        <p class="sub" id="fbWhy">Your request couldn't reach our inbox automatically. Copy it and email it to us. Nothing was lost.</p>
         <div class="row"><span class="sel" id="fbTo"></span><button class="mini" type="button" data-copy="fbTo">Copy address</button></div>
         <div class="copybox" id="fbBody"></div>
         <div class="row">
@@ -491,7 +497,7 @@ main{padding-top:calc(var(--nav) + env(safe-area-inset-top,0px))}
       <div class="view-head">
         <div>
           <span class="eyebrow">Info</span>
-          <h2 class="display">Before you <em>book.</em></h2>
+          <h2 class="display" tabindex="-1">Before you <em>book.</em></h2>
         </div>
         <div class="chips" id="infoTabs">
           <button class="chip" type="button" data-info="faq" aria-pressed="true">FAQ</button>
@@ -516,7 +522,7 @@ main{padding-top:calc(var(--nav) + env(safe-area-inset-top,0px))}
           </div>
         </div>
         <aside class="card contact">
-          <div class="shot"><img src="img/street.jpg" alt="Guests outside the Warehouse West entrance" loading="lazy"></div>
+          <div class="shot"><img src="img/street.jpg" alt="Guests outside the Warehouse West entrance" width="690" height="736" loading="lazy" decoding="async"></div>
           <div class="c-in">
             <div class="c-row"><small>Bookings</small><div class="v"><a id="cEmail" href="#"></a><button class="mini" type="button" data-copy="cEmail">Copy</button></div></div>
             <div class="c-row"><small>Call or text</small><div class="v"><a id="cPhone" href="#"></a></div></div>
@@ -594,7 +600,11 @@ function show(v){
   $$("[data-view]").forEach(s => s.hidden = s.id !== v);
   $$(".tabs a, .dock a").forEach(a => a.setAttribute("aria-current", a.getAttribute("href") === "#" + v ? "page" : "false"));
   movePill(); window.scrollTo(0, 0);
+  // Move focus to the new view's heading so keyboard and screen reader users land in the right place.
+  if (routed) $("#" + v + " h1, #" + v + " h2")?.focus({ preventScroll:true });
+  routed = true;
 }
+let routed = false;
 function movePill(){
   const a = $('.tabs a[aria-current="page"]'), pill = $("#pill");
   if (!a || !a.offsetWidth) return;
@@ -651,7 +661,7 @@ const times = []; for (let h = 9; h <= 22; h += .5) times.push(`<option value="$
 $("#fTime").innerHTML = times.join("");
 $("#fDate").min = todayISO();
 $("#pick").innerHTML = SPACES.map(s => `
-  <button class="opt" type="button" data-space="${s.id}"><img src="${s.img}" alt=""${s.artwork ? ' class="brand-thumb"' : ""}><span><b>${s.name}</b><small>${s.price}</small></span></button>`).join("");
+  <button class="opt" type="button" data-space="${s.id}"><img src="${s.img}" alt="" loading="lazy" decoding="async"${s.artwork ? ' class="brand-thumb"' : ""}><span><b>${s.name}</b><small>${s.price}</small></span></button>`).join("");
 
 function pickSpace(id, jump){
   S.space = id; syncSum();
@@ -742,25 +752,33 @@ $("#form").addEventListener("submit", async e => {
   };
   const subject = `Booking request: ${data["Event type"]} · ${s.name} · ${data.Date}`;
   const text = Object.entries(data).map(([k,v]) => `${k}: ${v}`).join("\n");
+  lastRequest = { date:$("#fDate").value, start:Number($("#fTime").value), type:data["Event type"], space:data.Space };
   const btn = $("#send"); btn.disabled = true; btn.textContent = "Sending…";
   $("#form").setAttribute("aria-busy", "true");
   let ok = false;
+  const offline = navigator.onLine === false;
   const c = new AbortController(); const tm = setTimeout(() => c.abort(), 12000);
-  try {
+  if (!offline) try {
     const r = await fetch(CONFIG.endpoint, { method:"POST", headers:{ "Content-Type":"application/json", Accept:"application/json" },
       body: JSON.stringify({ ...data, _subject: subject, _replyto: data.Email, _template:"table", _captcha:"false" }), signal: c.signal });
     const j = await r.json().catch(() => ({}));
     ok = r.ok && (j.success === true || j.success === "true");
-  } catch(err) {} finally { clearTimeout(tm); $("#form").removeAttribute("aria-busy"); }
+  } catch(err) {}
+  clearTimeout(tm); $("#form").removeAttribute("aria-busy");
   btn.disabled = false; btn.textContent = "Send request →";
   $("#bookWrap").hidden = true;
   if (ok){
     $("#doneMsg").textContent = `Thanks, ${data.Name.split(" ")[0]}. Your request for ${s.name} on ${data.Date} was submitted. We aim to reply to ${data.Email} within 24 hours. If you don't hear from us, please call ${CONFIG.phone}.`;
-    $("#done").hidden = false;
+    $("#done").hidden = false; clearDraft();
+    $("#done h3").focus({ preventScroll:true });
   } else {
+    $("#fbWhy").textContent = offline
+      ? "You're offline right now, so the request couldn't be sent. Copy it and email it when you're back online, or call us. Nothing was lost."
+      : "Your request couldn't reach our inbox automatically. Copy it and email it to us. Nothing was lost.";
     $("#fbBody").textContent = `Subject: ${subject}\n\n${text}`;
     $("#fbMail").href = `mailto:${CONFIG.bookingEmail}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(text)}`;
     $("#fallback").hidden = false;
+    $("#fallback h3").focus({ preventScroll:true });
   }
   scrollTo(0, 0);
 });
@@ -768,9 +786,66 @@ $("#again").onclick = () => {
   $("#done").hidden = true; $("#bookWrap").hidden = false; $("#form").reset();
   $$(".f.bad").forEach(f => f.classList.remove("bad"));
   $$("[aria-invalid]").forEach(i => i.removeAttribute("aria-invalid"));
-  setStep(1); syncSum();
+  clearDraft(); setStep(1); syncSum();
 };
 $("#fbBack").onclick = () => { $("#fallback").hidden = true; $("#bookWrap").hidden = false; };
+
+/* ======================= calendar hold ======================= */
+// Builds a tentative .ics entry for the requested date (3-hour placeholder, St. Louis time).
+let lastRequest = null;
+function icsText(r){
+  const esc = t => String(t).replace(/\\/g, "\\\\").replace(/\n/g, "\\n").replace(/([,;])/g, "\\$1");
+  const [y,m,d] = r.date.split("-").map(Number), h = Math.floor(r.start), min = r.start % 1 ? 30 : 0;
+  const local = dt => `${dt.getFullYear()}${pad(dt.getMonth()+1)}${pad(dt.getDate())}T${pad(dt.getHours())}${pad(dt.getMinutes())}00`;
+  const start = new Date(y, m-1, d, h, min), end = new Date(start.getTime() + 3 * 36e5);
+  const now = new Date().toISOString().replace(/[-:]/g, "").replace(/\.\d+/, "");
+  return [
+    "BEGIN:VCALENDAR","VERSION:2.0","PRODID:-//Warehouse West//Booking request//EN","CALSCALE:GREGORIAN","METHOD:PUBLISH",
+    "BEGIN:VTIMEZONE","TZID:America/Chicago",
+    "BEGIN:DAYLIGHT","TZOFFSETFROM:-0600","TZOFFSETTO:-0500","TZNAME:CDT","DTSTART:19700308T020000","RRULE:FREQ=YEARLY;BYMONTH=3;BYDAY=2SU","END:DAYLIGHT",
+    "BEGIN:STANDARD","TZOFFSETFROM:-0500","TZOFFSETTO:-0600","TZNAME:CST","DTSTART:19701101T020000","RRULE:FREQ=YEARLY;BYMONTH=11;BYDAY=1SU","END:STANDARD",
+    "END:VTIMEZONE",
+    "BEGIN:VEVENT",
+    `UID:${now}-${Math.random().toString(36).slice(2)}@warehousewest`,
+    `DTSTAMP:${now}`,
+    `DTSTART;TZID=America/Chicago:${local(start)}`,
+    `DTEND;TZID=America/Chicago:${local(end)}`,
+    `SUMMARY:${esc("TENTATIVE: " + r.type + " at Warehouse West")}`,
+    `LOCATION:${esc("1397 Hamilton Ave, St. Louis, MO 63112")}`,
+    `DESCRIPTION:${esc(`Requested: ${r.space}. Not confirmed until Warehouse West replies. Questions: ${CONFIG.phone}. ${CONFIG.siteUrl}`)}`,
+    "STATUS:TENTATIVE","TRANSP:TRANSPARENT",
+    "END:VEVENT","END:VCALENDAR",""
+  ].join("\r\n");
+}
+$("#hold").onclick = () => {
+  if (!lastRequest) return;
+  const url = URL.createObjectURL(new Blob([icsText(lastRequest)], { type:"text/calendar;charset=utf-8" }));
+  const a = Object.assign(document.createElement("a"), { href:url, download:"warehouse-west-request.ics" });
+  document.body.append(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+  toast("Calendar hold downloaded");
+};
+
+/* ======================= draft ======================= */
+// Keeps an unsent request through a reload in this tab only (sessionStorage, cleared on send or reset).
+const DRAFT_KEY = "ww-draft", DRAFT_FIELDS = ["fType","fDate","fTime","fGuests","fFlex","fName","fPhone","fEmail","fMsg"];
+function saveDraft(){
+  try {
+    sessionStorage.setItem(DRAFT_KEY, JSON.stringify({ space:S.space, step:S.step, ...Object.fromEntries(DRAFT_FIELDS.map(id => [id, $("#" + id).value])) }));
+  } catch(e) {}
+}
+function clearDraft(){ try { sessionStorage.removeItem(DRAFT_KEY); } catch(e) {} }
+function restoreDraft(){
+  let d; try { d = JSON.parse(sessionStorage.getItem(DRAFT_KEY) || "null"); } catch(e) {}
+  if (!d) return;
+  DRAFT_FIELDS.forEach(id => { if (typeof d[id] === "string") $("#" + id).value = d[id]; });
+  if (d.fDate && d.fDate < todayISO()) $("#fDate").value = "";
+  if (sp(d.space)) S.space = d.space;
+  return Math.min(Math.max(Number(d.step) || 1, 1), 3);
+}
+$("#form").addEventListener("input", saveDraft);
+$("#form").addEventListener("change", saveDraft);
+$("#form").addEventListener("click", () => setTimeout(saveDraft));
 
 /* ======================= contact + boot ======================= */
 $("#cEmail").textContent = CONFIG.bookingEmail; $("#cEmail").href = "mailto:" + CONFIG.bookingEmail;
@@ -780,8 +855,11 @@ $("#fbTo").textContent = CONFIG.bookingEmail;
 
 setZone("both");
 renderEvents();
-setStep(1);
+setStep(restoreDraft() || 1);
 syncSum();
+if ("serviceWorker" in navigator && location.protocol === "https:") {
+  addEventListener("load", () => navigator.serviceWorker.register("sw.js").catch(() => {}));
+}
 show(location.hash.slice(1) || "home");
 document.fonts && document.fonts.ready.then(movePill);
 </script>

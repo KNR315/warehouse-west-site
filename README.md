@@ -41,6 +41,14 @@ The inbox owner must click FormSubmit's one-time **Activate Form** email on the 
 
 Booking requests are not stored in this repository or a site database. FormSubmit processes the submitted contact details. The form is an inquiry, not a reservation or payment. There is no live availability calendar, admin dashboard or payment backend.
 
+## Offline support, drafts and calendar holds
+
+- `sw.js` caches the site so it opens without a connection. Pages are fetched fresh first (edits appear right away); fonts and images come from the cache. **Bump `VERSION` in `sw.js` whenever a precached file changes.** `check-site.py` confirms every precached file exists and is staged.
+- An unsent booking request survives a reload in the same tab (`sessionStorage`, cleared after sending or starting over). Nothing is kept after the tab closes.
+- If the visitor is offline when they press Send, the page skips the network and opens the copy/email fallback with an offline note.
+- After a successful send, **Hold the date in my calendar** downloads a `.ics` entry marked TENTATIVE (3-hour placeholder in St. Louis time). It says the date is confirmed only when the venue replies.
+- FAQ structured data (`FAQPage`) sits in the page head. `check-site.py` fails if it drifts from the visible FAQ, so edit both together.
+
 ## Other hosts and custom domains
 
 Netlify and Cloudflare Pages can serve `_site/` without a framework build. Run `python3 scripts/build-site.py` as the build command and use `_site` as the publish directory. `_headers` adds security and caching headers on those hosts; GitHub Pages ignores it.
