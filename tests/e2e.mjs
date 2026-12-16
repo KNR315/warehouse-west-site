@@ -65,6 +65,8 @@ try {
   await page.goto(BASE + "#book");
   ok(await page.locator("#bookWrap").isVisible(), "book view opens from #book");
   ok(await page.getAttribute("#fDate", "min") === "2026-12-16", "date minimum is today (fixed clock)");
+  ok(await page.locator("#upcoming").isHidden() && await page.locator("#upcomingLd").count() === 0,
+    "with UPCOMING empty: no Upcoming list and no Event structured data");
 
   await page.click('#pick [data-space="bar"]');
   await page.click('[data-step="1"] [data-next]');
@@ -139,6 +141,48 @@ try {
   ok(true, "focus moves to the view heading on navigation");
   ok(errors.length === 0, "no page errors " + errors.join(" | "));
   await ctx.close();
+
+  /* ---------- dated events (temporary fixture, never committed to the site) ---------- */
+  const FIXTURE = `const UPCOMING = [
+    { name:"Spring <b>Showcase</b>", date:"2027-03-20", start:"19:30", space:"stage", desc:"Fixture; not a real event", url:"javascript:alert(1)" },
+    { name:"Yesterday Show", date:"2026-12-15", start:"20:00" },
+    { name:"Tonight Show", date:"2026-12-16", start:"20:00", end:"01:00", space:"bar", url:"https://example.com/tickets" },
+    { name:"Malformed", date:"03/01/2027", start:"8pm" }
+  ];`;
+  const evCtx = await newContext();
+  await evCtx.route(url => url.href.startsWith(BASE) && /\/warehouse-west-site\/(index\.html)?$/.test(url.pathname), async route => {
+    const res = await route.fetch(); const html = await res.text();
+    if (!html.includes("const UPCOMING = [];")) throw new Error("UPCOMING setting not found");
+    route.fulfill({ response: res, body: html.replace("const UPCOMING = [];", FIXTURE) });
+  });
+  const ep = await evCtx.newPage();
+  const evErrors = []; ep.on("pageerror", e => evErrors.push(e.message));
+  await ep.goto(BASE + "#events");
+  const items = await ep.$$eval("#upList .up h4", hs => hs.map(h => h.textContent));
+  ok(await ep.locator("#upcoming").isVisible(), "Upcoming list shows when UPCOMING has future events");
+  ok(JSON.stringify(items) === JSON.stringify(["Tonight Show", "Spring <b>Showcase</b>"]),
+    "past and malformed events hidden, soonest first, names shown as text: " + JSON.stringify(items));
+  ok(await ep.locator("#upList a[href^='javascript']").count() === 0 && await ep.locator("#upList a[href='https://example.com/tickets']").count() === 1,
+    "only https detail links are rendered");
+  const ld = JSON.parse(await ep.textContent("#upcomingLd"));
+  ok(ld.length === 2 && ld.every(e => e["@type"] === "Event" && e.location.address.streetAddress === "1397 Hamilton Ave"), "one schema.org Event per upcoming event");
+  ok(ld[0].startDate === "2026-12-16T20:00:00-06:00" && ld[0].endDate === "2026-12-17T01:00:00-06:00", "Event JSON-LD times: CST, end after midnight");
+  ok(ld[1].startDate === "2027-03-20T19:30:00-05:00" && ld[1].endDate === "2027-03-20T22:30:00-05:00", "Event JSON-LD times: CDT after the DST change, 3-hour default");
+  ok(ld[1].url === "https://knr315.github.io/warehouse-west-site/#events", "unsafe URL falls back to the site's Events link");
+  const [evDl] = await Promise.all([ep.waitForEvent("download"), ep.click('[data-up-ics="0"]')]);
+  const evIcs = await readDownload(evDl), evUnfolded = evIcs.replace(/\r\n /g, "");
+  ok(evIcs.split("\r\n").every(l => Buffer.byteLength(l) <= 75) && evIcs.endsWith("\r\n"), "event .ics is folded with CRLF");
+  ok(evUnfolded.includes("DTSTART;TZID=America/Chicago:20261216T200000") && evUnfolded.includes("DTEND;TZID=America/Chicago:20261217T010000"),
+    "event .ics times in St. Louis from a Tokyo browser");
+  ok(evUnfolded.includes("UID:2026-12-16-tonight-show@warehousewest") && evUnfolded.includes("STATUS:CONFIRMED") && evUnfolded.includes("SUMMARY:Tonight Show at Warehouse West"),
+    "event .ics has a stable UID and the event name");
+  await evCtx.clock.setFixedTime(new Date("2026-12-17T12:00:00Z"));   // next day in St. Louis
+  await ep.click('.tabs a[href="#home"]'); await ep.click('.tabs a[href="#events"]');
+  const dropped = await ep.waitForFunction(() => [...document.querySelectorAll("#upList .up h4")].map(h => h.textContent).join("|") === "Spring <b>Showcase</b>",
+    null, { timeout: 3000 }).then(() => true, () => false);
+  ok(dropped, "an event drops off the list once its date has passed (re-checked when Events opens)");
+  ok(evErrors.length === 0, "no page errors with the fixture " + evErrors.join(" | "));
+  await evCtx.close();
 
   /* ---------- service worker under the project path ---------- */
   const swCtx = await newContext();

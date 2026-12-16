@@ -182,6 +182,16 @@ main{padding-top:calc(var(--nav) + env(safe-area-inset-top,0px))}
 .chip{border:1px solid var(--line-2);background:none;border-radius:999px;padding:9px 15px;font-size:14px;font-weight:600;color:var(--mute);cursor:pointer;transition:.18s}
 .chip:hover{color:var(--bone);border-color:var(--bone)}
 .chip[aria-pressed="true"]{background:var(--bone);border-color:var(--bone);color:var(--ink)}
+.upcoming{margin-bottom:28px}
+.upcoming h3{font:500 11px/1 var(--f-mono);letter-spacing:.16em;text-transform:uppercase;color:var(--gold);margin-bottom:12px}
+.up-list{list-style:none;margin:0;padding:0;display:grid;gap:10px}
+.up{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:14px 18px;padding:18px;border:1px solid var(--line);border-radius:14px;background:var(--ink-2)}
+.up small{display:block;font:500 10.5px/1.4 var(--f-mono);letter-spacing:.14em;text-transform:uppercase;color:var(--mute);margin-bottom:6px}
+.up h4{margin:0;font:800 26px/1 var(--f-display);text-transform:uppercase}
+.up p{margin:6px 0 0;color:var(--mute);font-size:14px}
+.up .row{display:flex;flex-wrap:wrap;gap:8px}
+.up .btn{padding:11px 16px;font-size:11.5px}
+@media (max-width:640px){.up{grid-template-columns:1fr}}
 .ev-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:10px}
 .ev{position:relative;display:grid;align-content:space-between;gap:26px;min-height:168px;padding:18px;border:1px solid var(--line);border-radius:14px;background:var(--ink-2);text-align:left;cursor:pointer;overflow:hidden;transition:border-color .25s,transform .25s}
 .ev::before{content:"";position:absolute;inset:0;background:radial-gradient(120% 90% at 100% 0%,var(--glow,rgba(122,104,255,.28)),transparent 60%);opacity:0;transition:opacity .35s}
@@ -394,6 +404,10 @@ main{padding-top:calc(var(--nav) + env(safe-area-inset-top,0px))}
         </div>
         <div class="chips" id="evFilter"></div>
       </div>
+      <div class="upcoming" id="upcoming" hidden>
+        <h3>Upcoming</h3>
+        <ul class="up-list" id="upList"></ul>
+      </div>
       <div class="ev-grid" id="evGrid"></div>
     </div>
   </section>
@@ -579,6 +593,10 @@ const EVENTS = [
   ["Corporate / offsite","gather","both"],["Networking mixer","gather","bar"],["Pop-up / brand activation","gather","stage"],
   ["Wellness / yoga","gather","stage"],["Major party / gala","gather","upstairs"],["Something else","gather","both"]
 ].map(([name,g,space]) => ({ name, g, space }));
+// Dated public events, shown under "Upcoming" on the Events tab. Leave empty until a date is confirmed.
+// Each entry: { name:"Comedy Night", date:"2027-02-14", start:"20:00", end:"23:00", space:"stage", desc:"Optional text", url:"https://optional-ticket-link" }
+// St. Louis time. end, space, desc and url are optional (no end = 3 hours). Past dates hide themselves.
+const UPCOMING = [];
 
 /* ======================= helpers ======================= */
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
@@ -588,6 +606,18 @@ const iso = d => `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`
 const todayISO = () => iso(new Date());
 const tl = h => { const b = Math.floor(h), m = h % 1 ? "30" : "00"; return `${b % 12 || 12}:${m} ${b >= 12 && b < 24 ? "PM" : "AM"}`; };
 const longDate = v => { if (!v) return "—"; const [y,m,d] = v.split("-").map(Number); return new Date(y,m-1,d).toLocaleDateString("en-US",{weekday:"short",month:"short",day:"numeric",year:"numeric"}); };
+const escHTML = t => String(t).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
+const STL = "America/Chicago";
+const stlParts = ms => Object.fromEntries(new Intl.DateTimeFormat("en-US", { timeZone:STL, hourCycle:"h23", year:"numeric", month:"2-digit", day:"2-digit", hour:"2-digit", minute:"2-digit" })
+  .formatToParts(ms).map(p => [p.type, p.value]));
+const stlToday = () => { const p = stlParts(Date.now()); return `${p.year}-${p.month}-${p.day}`; };
+// UTC offset ("-06:00" / "-05:00") in St. Louis at a St. Louis wall-clock time.
+function stlOffset(y, m, d, h, min){
+  const wall = Date.UTC(y, m-1, d, h, min);
+  const off = ms => { const p = stlParts(ms); return (Date.UTC(+p.year, +p.month-1, +p.day, +p.hour, +p.minute) - ms) / 6e4; };
+  const o = off(wall - off(wall) * 6e4), a = Math.abs(o);
+  return `${o < 0 ? "-" : "+"}${pad(Math.floor(a / 60))}:${pad(a % 60)}`;
+}
 function toast(t){ const el = $("#toast"); el.textContent = t; el.classList.add("on"); clearTimeout(el._t); el._t = setTimeout(() => el.classList.remove("on"), 2000); }
 async function copy(t){ try { await navigator.clipboard.writeText(t); toast("Copied"); } catch(e){ toast("Select the text to copy it"); } }
 
@@ -597,6 +627,7 @@ const S = { space:"both", step:1 };
 const VIEWS = ["home","spaces","events","book","info"];
 function show(v){
   if (!VIEWS.includes(v)) v = "home";
+  if (v === "events") renderUpcoming();
   $$("[data-view]").forEach(s => s.hidden = s.id !== v);
   $$(".tabs a, .dock a").forEach(a => a.setAttribute("aria-current", a.getAttribute("href") === "#" + v ? "page" : "false"));
   movePill(); window.scrollTo(0, 0);
@@ -654,6 +685,68 @@ function renderEvents(){
       <span class="go"><span>${sp(e.space).name} · ${sp(e.space).price}</span><b>Book →</b></span>
     </button>`).join("");
 }
+
+/* ======================= upcoming ======================= */
+// Valid UPCOMING entries from today on (St. Louis date), soonest first. Malformed entries are skipped.
+function upcoming(){
+  const today = stlToday(), hhmm = /^([01]\d|2[0-3]):[0-5]\d$/;
+  return UPCOMING.filter(e => {
+    const good = e && typeof e.name === "string" && e.name.trim() && /^\d{4}-\d{2}-\d{2}$/.test(e.date) && hhmm.test(e.start) && (e.end == null || hhmm.test(e.end));
+    if (!good) console.warn("UPCOMING entry skipped (needs name, date YYYY-MM-DD, start HH:MM):", e);
+    return good && e.date >= today;
+  }).sort((a, b) => (a.date + a.start).localeCompare(b.date + b.start)).map(e => {
+    const [y,m,d] = e.date.split("-").map(Number), [sh,sm] = e.start.split(":").map(Number);
+    const start = sh + sm / 60;
+    let hours = 3;
+    if (e.end){ const [eh,em] = e.end.split(":").map(Number); hours = eh + em / 60 - start; if (hours <= 0) hours += 24; }
+    const endAt = new Date(Date.UTC(y, m-1, d, sh, sm) + hours * 36e5); // St. Louis wall clock, kept in UTC fields
+    const endDate = `${endAt.getUTCFullYear()}-${pad(endAt.getUTCMonth()+1)}-${pad(endAt.getUTCDate())}`;
+    const url = /^https:\/\//.test(e.url || "") ? e.url : "";
+    const slug = e.name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+    return { ...e, url, start, hours, space: sp(e.space) ? e.space : null, uid:`${e.date}-${slug}@warehousewest`,
+      startISO:`${e.date}T${e.start}:00${stlOffset(y, m, d, sh, sm)}`,
+      endISO:`${endDate}T${pad(endAt.getUTCHours())}:${pad(endAt.getUTCMinutes())}:00${stlOffset(endAt.getUTCFullYear(), endAt.getUTCMonth()+1, endAt.getUTCDate(), endAt.getUTCHours(), endAt.getUTCMinutes())}` };
+  });
+}
+let shownUpcoming = [];
+function renderUpcoming(){
+  shownUpcoming = upcoming();
+  $("#upcoming").hidden = !shownUpcoming.length;
+  $("#upList").innerHTML = shownUpcoming.map((e, i) => `
+    <li class="up">
+      <div>
+        <small>${escHTML(longDate(e.date))} · ${tl(e.start)}${e.space ? " · " + escHTML(sp(e.space).name) : ""}</small>
+        <h4>${escHTML(e.name)}</h4>${e.desc ? `<p>${escHTML(e.desc)}</p>` : ""}
+      </div>
+      <div class="row">
+        <button class="btn btn-ghost" type="button" data-up-ics="${i}">Add to calendar</button>${e.url ? `
+        <a class="btn btn-gold" href="${escHTML(e.url)}" target="_blank" rel="noopener">Details ↗</a>` : ""}
+      </div>
+    </li>`).join("");
+}
+// schema.org Event structured data for each upcoming event (none when the list is empty).
+function upcomingLD(){
+  $("#upcomingLd")?.remove();
+  const list = upcoming();
+  if (!list.length) return;
+  const place = { "@type":"Place", name:"Warehouse West Event Collective",
+    address:{ "@type":"PostalAddress", streetAddress:"1397 Hamilton Ave", addressLocality:"St. Louis", addressRegion:"MO", postalCode:"63112", addressCountry:"US" } };
+  const ld = list.map(e => ({ "@context":"https://schema.org", "@type":"Event", name:e.name, startDate:e.startISO, endDate:e.endISO,
+    eventStatus:"https://schema.org/EventScheduled", eventAttendanceMode:"https://schema.org/OfflineEventAttendanceMode",
+    location:place, image:[CONFIG.siteUrl + "og-image.jpg"], url:e.url || CONFIG.siteUrl + "#events",
+    organizer:{ "@type":"Organization", name:"Warehouse West Event Collective", url:CONFIG.siteUrl },
+    ...(e.desc ? { description:e.desc } : {}) }));
+  const el = Object.assign(document.createElement("script"), { type:"application/ld+json", id:"upcomingLd", textContent:JSON.stringify(ld) });
+  document.head.append(el);
+}
+$("#upList").addEventListener("click", e => {
+  const b = e.target.closest("[data-up-ics]"); if (!b) return;
+  const ev = shownUpcoming[Number(b.dataset.upIcs)]; if (!ev) return;
+  download(icsText({ uid:ev.uid, date:ev.date, start:ev.start, hours:ev.hours, summary:`${ev.name} at Warehouse West`,
+    description:[ev.desc, ev.url || CONFIG.siteUrl + "#events"].filter(Boolean).join(" "), status:"CONFIRMED", transp:"OPAQUE" }),
+    `warehouse-west-${ev.uid.replace("@warehousewest", "")}.ics`);
+  toast("Calendar file downloaded");
+});
 
 /* ======================= booking ======================= */
 $("#fType").innerHTML = EVENTS.map(e => `<option>${e.name}</option>`).join("");
@@ -792,14 +885,14 @@ $("#again").onclick = () => {
 $("#fbBack").onclick = () => { $("#fallback").hidden = true; $("#bookWrap").hidden = false; };
 
 /* ======================= calendar hold ======================= */
-// Builds a tentative .ics entry for the requested date (3-hour placeholder, St. Louis time).
+// Builds a one-event .ics file in St. Louis time. Used for the tentative request hold and for UPCOMING events.
 let lastRequest = null;
 function icsText(r){
   const esc = t => String(t).replace(/\\/g, "\\\\").replace(/\r?\n/g, "\\n").replace(/([,;])/g, "\\$1");
   // Wall-clock St. Louis times, computed in UTC so the visitor's own time zone and DST never shift them.
   const [y,m,d] = r.date.split("-").map(Number), h = Math.floor(r.start), min = r.start % 1 ? 30 : 0;
   const local = dt => `${dt.getUTCFullYear()}${pad(dt.getUTCMonth()+1)}${pad(dt.getUTCDate())}T${pad(dt.getUTCHours())}${pad(dt.getUTCMinutes())}00`;
-  const start = new Date(Date.UTC(y, m-1, d, h, min)), end = new Date(start.getTime() + 3 * 36e5);
+  const start = new Date(Date.UTC(y, m-1, d, h, min)), end = new Date(start.getTime() + r.hours * 36e5);
   // RFC 5545 3.1: lines longer than 75 octets are folded with CRLF + space, never inside a UTF-8 character.
   const fold = line => {
     const out = []; let cur = "", bytes = 0;
@@ -812,29 +905,36 @@ function icsText(r){
   };
   const now = new Date().toISOString().replace(/[-:]/g, "").replace(/\.\d+/, "");
   return [
-    "BEGIN:VCALENDAR","VERSION:2.0","PRODID:-//Warehouse West//Booking request//EN","CALSCALE:GREGORIAN","METHOD:PUBLISH",
+    "BEGIN:VCALENDAR","VERSION:2.0","PRODID:-//Warehouse West//Website//EN","CALSCALE:GREGORIAN","METHOD:PUBLISH",
     "BEGIN:VTIMEZONE","TZID:America/Chicago",
     "BEGIN:DAYLIGHT","TZOFFSETFROM:-0600","TZOFFSETTO:-0500","TZNAME:CDT","DTSTART:19700308T020000","RRULE:FREQ=YEARLY;BYMONTH=3;BYDAY=2SU","END:DAYLIGHT",
     "BEGIN:STANDARD","TZOFFSETFROM:-0500","TZOFFSETTO:-0600","TZNAME:CST","DTSTART:19701101T020000","RRULE:FREQ=YEARLY;BYMONTH=11;BYDAY=1SU","END:STANDARD",
     "END:VTIMEZONE",
     "BEGIN:VEVENT",
-    `UID:${now}-${Math.random().toString(36).slice(2)}@warehousewest`,
+    `UID:${r.uid || `${now}-${Math.random().toString(36).slice(2)}@warehousewest`}`,
     `DTSTAMP:${now}`,
     `DTSTART;TZID=America/Chicago:${local(start)}`,
     `DTEND;TZID=America/Chicago:${local(end)}`,
-    `SUMMARY:${esc("TENTATIVE: " + r.type + " at Warehouse West")}`,
+    `SUMMARY:${esc(r.summary)}`,
     `LOCATION:${esc("1397 Hamilton Ave, St. Louis, MO 63112")}`,
-    `DESCRIPTION:${esc(`Requested: ${r.space}. Not confirmed until Warehouse West replies. Questions: ${CONFIG.phone}. ${CONFIG.siteUrl}`)}`,
-    "STATUS:TENTATIVE","TRANSP:TRANSPARENT",
+    `DESCRIPTION:${esc(r.description)}`,
+    `STATUS:${r.status}`, `TRANSP:${r.transp}`,
     "END:VEVENT","END:VCALENDAR"
   ].map(fold).join("\r\n") + "\r\n";
 }
-$("#hold").onclick = () => {
-  if (!lastRequest) return;
-  const url = URL.createObjectURL(new Blob([icsText(lastRequest)], { type:"text/calendar;charset=utf-8" }));
-  const a = Object.assign(document.createElement("a"), { href:url, download:"warehouse-west-request.ics" });
+function download(text, name){
+  const url = URL.createObjectURL(new Blob([text], { type:"text/calendar;charset=utf-8" }));
+  const a = Object.assign(document.createElement("a"), { href:url, download:name });
   document.body.append(a); a.click(); a.remove();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+$("#hold").onclick = () => {
+  if (!lastRequest) return;
+  const r = lastRequest;
+  // A request is only an inquiry: the hold is TENTATIVE, free/busy transparent, with a 3-hour placeholder.
+  download(icsText({ date:r.date, start:r.start, hours:3, summary:`TENTATIVE: ${r.type} at Warehouse West`,
+    description:`Requested: ${r.space}. Not confirmed until Warehouse West replies. Questions: ${CONFIG.phone}. ${CONFIG.siteUrl}`,
+    status:"TENTATIVE", transp:"TRANSPARENT" }), "warehouse-west-request.ics");
   toast("Calendar hold downloaded");
 };
 
@@ -875,6 +975,7 @@ $("#fbTo").textContent = CONFIG.bookingEmail;
 
 setZone("both");
 renderEvents();
+renderUpcoming(); upcomingLD();
 setStep(restoreDraft() || 1);
 syncSum();
 if ("serviceWorker" in navigator && location.protocol === "https:") {

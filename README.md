@@ -45,6 +45,18 @@ Node.js and Playwright are only needed for testing; the site itself still has no
 
 Find `SITE SETTINGS` near the bottom of `index.html`. `SPACES` contains rates, descriptions and features. `CONFIG` contains the booking inbox, delivery endpoint, phone and Instagram. Update both `bookingEmail` and `endpoint` when changing the inbox. Keep head metadata, structured data, visible address and FAQ text consistent with changed venue details.
 
+## Upcoming dated events
+
+`UPCOMING` in `SITE SETTINGS` is empty by default, and nothing extra shows on the site while it is. Add an entry only once a date is confirmed:
+
+```js
+const UPCOMING = [
+  { name:"Comedy Night", date:"2027-02-14", start:"20:00", end:"23:00", space:"stage", desc:"Doors at 7:30.", url:"https://example.com/tickets" }
+];
+```
+
+`date` is `YYYY-MM-DD` and times are 24-hour `HH:MM` in St. Louis time. `end` (default: 3 hours after the start; an end before the start means after midnight), `space` (a `SPACES` id), `desc` and `url` (`https://` links only) are optional. When at least one entry is today or later, the Events tab shows an **Upcoming** list with an **Add to calendar** `.ics` download per event, and the page adds schema.org `Event` structured data for each one. Entries whose date has passed (St. Louis date) are hidden automatically; malformed entries are skipped with a console warning. Editing `UPCOMING` changes `index.html`, so run `python3 scripts/check-site.py --update-sw` afterwards. The browser tests exercise this with a temporary fixture injected at test time; the committed list stays empty.
+
 ## Booking delivery
 
 The three-step form sends requests to **Warehousewest@icloud.com** through **FormSubmit**. Each notification includes a **Website** field with the official live URL (`CONFIG.siteUrl`); the copy/email fallback includes the same link. Contact fields and date are validated before sending. If sending fails or times out, the request remains available on the page to copy or open in an email app. Navigation to another space restores the form after a submission result.
