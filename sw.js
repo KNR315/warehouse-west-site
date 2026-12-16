@@ -4,7 +4,7 @@
    VERSION is a hash of the precached files, so any change to them clears old caches.
    scripts/build-site.py writes the correct value into the published copy on every build;
    `python3 scripts/check-site.py --update-sw` also refreshes this committed copy (optional). */
-const VERSION = "ww-54d27577c886";
+const VERSION = "ww-ec926280252d";
 const PRECACHE = [
   "./", "index.html", "404.html", "site.webmanifest",
   "favicon.svg", "apple-touch-icon.png", "icon-192.png", "icon-512.png",

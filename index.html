@@ -43,7 +43,7 @@
   color-scheme: dark;
   --ink:#0C0B11; --ink-2:#14121C; --ink-3:#1D1A28;
   --line:rgba(239,232,220,.12); --line-2:rgba(239,232,220,.24);
-  --bone:#EFE8DC; --mute:#A8A098; --dim:#706A74;
+  --bone:#EFE8DC; --mute:#A8A098; --dim:#827B87;
   --gold:#D9B25A; --gold-2:#F0CF7E; --uv:#7A68FF; --uv-2:#A99DFF; --amber:#F2A93B; --err:#FF8A7A;
   --f-display:"Big Shoulders Display","Oswald","Arial Narrow",Impact,sans-serif;
   --f-serif:"Instrument Serif","Times New Roman",Georgia,serif;
@@ -308,7 +308,7 @@ main{padding-top:calc(var(--nav) + env(safe-area-inset-top,0px))}
 <noscript><div style="padding:120px 24px;text-align:center;font:18px/1.6 sans-serif;color:#EFE8DC">Warehouse West works best with JavaScript on. To book, email <b>Warehousewest@icloud.com</b> or call <b>314-276-2959</b>.</div></noscript>
 <header class="top">
   <div class="wrap top-in">
-    <a class="brand" href="#home" aria-label="Warehouse West home">
+    <a class="brand" href="#home">
       <span class="mark" aria-hidden="true">WW</span>
       <span><b>Warehouse West</b><small>Event Collective</small></span>
     </a>
@@ -359,17 +359,17 @@ main{padding-top:calc(var(--nav) + env(safe-area-inset-top,0px))}
             <path class="bld" d="M10 360 H510"/>
             <text class="bld-t" x="260" y="28" text-anchor="middle">1397 HAMILTON AVE</text>
             <text class="bld-t" x="260" y="376" text-anchor="middle">STREET · GARAGE DOORS</text>
-            <g class="zone" data-zone="upstairs" tabindex="0" role="button" aria-label="The Upstairs">
+            <g class="zone" data-zone="upstairs" tabindex="0" role="button">
               <rect x="36" y="56" width="448" height="128" rx="10"/>
               <text x="260" y="118" text-anchor="middle">The Upstairs</text>
               <text class="pz" x="260" y="144" text-anchor="middle" data-zp="upstairs"></text>
             </g>
-            <g class="zone" data-zone="bar" tabindex="0" role="button" aria-label="The Bar Side">
+            <g class="zone" data-zone="bar" tabindex="0" role="button">
               <rect x="36" y="200" width="218" height="144" rx="10"/>
               <text x="145" y="268" text-anchor="middle">Bar Side</text>
               <text class="pz" x="145" y="294" text-anchor="middle" data-zp="bar"></text>
             </g>
-            <g class="zone" data-zone="stage" tabindex="0" role="button" aria-label="The Stage Side">
+            <g class="zone" data-zone="stage" tabindex="0" role="button">
               <rect x="266" y="200" width="218" height="144" rx="10"/>
               <text x="375" y="268" text-anchor="middle">Stage Side</text>
               <text class="pz" x="375" y="294" text-anchor="middle" data-zp="stage"></text>
@@ -495,7 +495,7 @@ main{padding-top:calc(var(--nav) + env(safe-area-inset-top,0px))}
         <h3 tabindex="-1">Send it <em>by email.</em></h3>
         <p class="sub" id="fbWhy">Your request couldn't reach our inbox automatically. Copy it and email it to us. Nothing was lost.</p>
         <div class="row"><span class="sel" id="fbTo"></span><button class="mini" type="button" data-copy="fbTo">Copy address</button></div>
-        <div class="copybox" id="fbBody"></div>
+        <div class="copybox" id="fbBody" tabindex="0" role="region" aria-label="Request text"></div>
         <div class="row">
           <button class="btn btn-gold" type="button" data-copy="fbBody">Copy request</button>
           <a class="btn btn-ghost" id="fbMail" href="#">Open email app</a>

@@ -2,6 +2,7 @@
 // FormSubmit is always mocked and every other off-site request is blocked, so no real request is ever sent.
 // Run: npm test   (builds _site/ first). Set CHROME_PATH to use an installed Chrome instead of Playwright's.
 import { chromium } from "playwright";
+import AxeBuilder from "@axe-core/playwright";
 import { createServer } from "node:http";
 import { readFile, stat } from "node:fs/promises";
 import { readFileSync } from "node:fs";
@@ -190,6 +191,50 @@ try {
   ok(dropped, "an event drops off the list once its date has passed (re-checked when Events opens)");
   ok(evErrors.length === 0, "no page errors with the fixture " + evErrors.join(" | "));
   await evCtx.close();
+
+  /* ---------- accessibility (axe, WCAG 2.1 A/AA) ---------- */
+  // No rule is disabled or excluded: every reported violation fails the run.
+  const axeCheck = async (pg, label) => {
+    const { violations } = await new AxeBuilder({ page: pg }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"]).analyze();
+    ok(violations.length === 0, `axe: no WCAG 2.1 AA violations: ${label}` +
+      violations.map(v => `\n      ${v.id}: ${v.nodes.map(n => n.target.join(" ")).join(", ")}`).join(""));
+  };
+  for (const [width, height, size] of [[1280, 800, "desktop"], [390, 844, "phone"]]) {
+    const aCtx = await newContext();
+    const ap = await aCtx.newPage();
+    await ap.setViewportSize({ width, height });
+    // Reduced motion (the site honours it) so axe sees settled colours, not the tab pill or the toast mid-transition.
+    await ap.emulateMedia({ reducedMotion: "reduce" });
+    for (const view of ["home", "spaces", "events", "book", "info"]) {
+      await ap.goto(BASE + "#" + view);
+      await ap.waitForFunction(v => !document.getElementById(v).hidden, view);
+      await axeCheck(ap, `${view} view (${size})`);
+    }
+    await ap.goto(BASE + "#book");
+    await ap.waitForFunction(() => !document.querySelector("#book").hidden && S.step === 1);
+    await axeCheck(ap, `booking step 1 (${size})`);
+    await ap.click('[data-step="1"] [data-next]');
+    await ap.waitForSelector('[data-step="2"]:not([hidden])');
+    await axeCheck(ap, `booking step 2 (${size})`);
+    await ap.click('[data-step="2"] [data-next]');            // no date yet: the date error shows
+    await axeCheck(ap, `booking step 2 with a field error (${size})`);
+    await ap.fill("#fDate", "2027-05-01"); await ap.click('[data-step="2"] [data-next]');
+    await ap.waitForSelector('[data-step="3"]:not([hidden])');
+    await axeCheck(ap, `booking step 3 (${size})`);
+    await ap.click("#send");                                  // empty contact fields: errors show
+    await axeCheck(ap, `booking step 3 with field errors (${size})`);
+    await ap.fill("#fName", "Test Person"); await ap.fill("#fPhone", "314-555-0100"); await ap.fill("#fEmail", "t@example.com");
+    await ap.click("#send"); await ap.waitForSelector("#done:not([hidden])");
+    await axeCheck(ap, `success panel (${size})`);
+    aCtx.formsubmit = "error";
+    await ap.click("#again");
+    await ap.waitForSelector('[data-step="1"]:not([hidden])');
+    await ap.click('[data-step="1"] [data-next]'); await ap.fill("#fDate", "2027-05-01"); await ap.click('[data-step="2"] [data-next]');
+    await ap.fill("#fName", "Test Person"); await ap.fill("#fPhone", "314-555-0100"); await ap.fill("#fEmail", "t@example.com");
+    await ap.click("#send"); await ap.waitForSelector("#fallback:not([hidden])");
+    await axeCheck(ap, `fallback panel (${size})`);
+    await aCtx.close();
+  }
 
   /* ---------- service worker under the project path ---------- */
   const { createHash } = await import("node:crypto");
