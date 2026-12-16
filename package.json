@@ -1,0 +1,13 @@
+{
+  "name": "warehouse-west-site",
+  "private": true,
+  "description": "Browser tests for the Warehouse West static site. The site itself needs no install.",
+  "type": "module",
+  "scripts": {
+    "test": "python3 scripts/build-site.py && node tests/e2e.mjs"
+  },
+  "devDependencies": {
+    "@axe-core/playwright": "4.14.1",
+    "playwright": "1.66.0"
+  }
+}

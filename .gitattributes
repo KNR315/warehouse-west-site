@@ -1,0 +1,5 @@
+# Text files are hashed into the service worker VERSION; keep LF endings on every OS.
+*.html text eol=lf
+*.js text eol=lf
+*.webmanifest text eol=lf
+*.svg text eol=lf
