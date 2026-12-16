@@ -20,7 +20,10 @@ const PRECACHE = [
 ];
 
 self.addEventListener("install", event => {
-  event.waitUntil(caches.open(VERSION).then(cache => cache.addAll(PRECACHE)).then(() => self.skipWaiting()));
+  // cache:"reload" skips the HTTP cache so a VERSION bump never re-saves a stale copy.
+  event.waitUntil(caches.open(VERSION)
+    .then(cache => cache.addAll(PRECACHE.map(path => new Request(path, { cache: "reload" }))))
+    .then(() => self.skipWaiting()));
 });
 
 self.addEventListener("activate", event => {
@@ -38,12 +41,16 @@ self.addEventListener("fetch", event => {
   if (url.origin !== self.location.origin) return; // never touch FormSubmit or map links
 
   if (request.mode === "navigate") {
+    // Only the home page may refresh the offline copy; opening 404.html, an image or sw.js in a tab must not replace it.
+    const scope = new URL(self.registration.scope).pathname;
+    const isHome = url.pathname === scope || url.pathname === scope + "index.html";
     event.respondWith(
       fetch(request)
         .then(response => {
-          if (response.ok) {
+          if (isHome && response.ok && response.type === "basic" && !response.redirected &&
+              (response.headers.get("Content-Type") || "").includes("text/html")) {
             const copy = response.clone();
-            caches.open(VERSION).then(cache => cache.put("index.html", copy));
+            event.waitUntil(caches.open(VERSION).then(cache => cache.put("index.html", copy)));
           }
           return response;
         })
@@ -54,9 +61,9 @@ self.addEventListener("fetch", event => {
 
   event.respondWith(
     caches.match(request).then(hit => hit || fetch(request).then(response => {
-      if (response.ok && /\.(?:woff2|jpe?g|png|webp|svg|ico)$/.test(url.pathname)) {
+      if (response.ok && response.type === "basic" && /\.(?:woff2|jpe?g|png|webp|svg|ico)$/.test(url.pathname)) {
         const copy = response.clone();
-        caches.open(VERSION).then(cache => cache.put(request, copy));
+        event.waitUntil(caches.open(VERSION).then(cache => cache.put(request, copy)));
       }
       return response;
     }))
