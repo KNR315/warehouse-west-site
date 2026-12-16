@@ -13,7 +13,7 @@ Static venue website for Warehouse West, 1397 Hamilton Ave, St. Louis. HTML, CSS
 3. Open [Actions → WarehouseWest — Validate and publish](https://github.com/KNR315/warehouse-west-site/actions/workflows/pages.yml), select **Run workflow**, and run it on `main`. Future pushes to `main` validate and publish automatically. Pull requests validate without deploying.
 4. Confirm both `validate` and `deploy` are green, then open the publication URL.
 
-The workflow checks HTML field references, local assets, metadata, the app manifest and JavaScript syntax. It stages an explicit list of public site files in `_site/`; README files, scripts and Git metadata are excluded. If `Configure Pages` reports that the site is missing, complete step 2 and rerun the failed workflow.
+The workflow checks HTML field references, local assets, metadata, the app manifest and JavaScript syntax, then runs the browser tests (below). Any failure stops the run before the Pages artifact is uploaded, so a broken site is never deployed. It stages an explicit list of public site files in `_site/`; README files, scripts, tests, `package.json`/`node_modules` and Git metadata are excluded (`build-site.py` fails if any of them end up in `_site/`). If `Configure Pages` reports that the site is missing, complete step 2 and rerun the failed workflow.
 
 ## Local checks and preview
 
@@ -26,6 +26,18 @@ python3 -m http.server 8000 --directory _site
 ```
 
 Open `http://localhost:8000/`. Check Home, Spaces, Events, Book and Info at desktop and phone widths. The 404 page's base path targets the GitHub project URL; test its links there after publication.
+
+## Browser tests
+
+`tests/e2e.mjs` drives headless Chromium through the staged `_site/`, served under `/warehouse-west-site/` like GitHub Pages. It covers the booking flow, drafts, the calendar hold, the failure and offline fallbacks, focus handling and the service worker. FormSubmit is always mocked and every other off-site request is blocked, so tests never send a real request. The clock is fixed to Dec 16, 2026 and the browser runs in the Asia/Tokyo time zone, which checks that St. Louis times don't shift for out-of-town visitors.
+
+```sh
+npm ci
+npx playwright install chromium   # or set CHROME_PATH to an installed Chrome
+npm test                          # rebuilds _site/, then runs the tests
+```
+
+Node.js and Playwright are only needed for testing; the site itself still has no build step or runtime dependencies.
 
 ## Edit venue details
 

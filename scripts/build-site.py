@@ -17,4 +17,7 @@ for name in ("img", "fonts"):
     shutil.copytree(ROOT / name, DEST / name)
 if (ROOT / "CNAME").exists():
     shutil.copy2(ROOT / "CNAME", DEST / "CNAME")
+# Development-only files must never be published.
+for name in ("tests", "node_modules", "package.json", "package-lock.json", "scripts", "README.md", "AUDIT.md", ".github"):
+    assert not (DEST / name).exists(), f"Development file staged for publishing: {name}"
 print(f"Staged {sum(p.is_file() for p in DEST.rglob('*'))} public files in _site/")
