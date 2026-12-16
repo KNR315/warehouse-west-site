@@ -1,8 +1,9 @@
 /* Warehouse West offline support.
    Pages: network first, so edits show up right away; the cached copy is used offline.
    Fonts, images and icons: cache first, since they rarely change.
-   Bump VERSION whenever a precached file changes so old caches are cleared. */
-const VERSION = "ww-2026-12-16";
+   VERSION is a hash of the precached files, so any change to them clears old caches.
+   scripts/check-site.py fails when it is stale; `python3 scripts/check-site.py --update-sw` rewrites it. */
+const VERSION = "ww-24a3895a2d32";
 const PRECACHE = [
   "./", "index.html", "404.html", "site.webmanifest",
   "favicon.svg", "apple-touch-icon.png", "icon-192.png", "icon-512.png",

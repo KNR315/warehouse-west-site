@@ -1,8 +1,10 @@
 """Validate the buildless site with Python and Node standard libraries."""
+import hashlib
 import html
 import json
 import re
 import subprocess
+import sys
 from html.parser import HTMLParser
 from pathlib import Path
 from urllib.parse import urlparse
@@ -96,6 +98,24 @@ for value in precache:
     if value != "./":
         asset(value)
 assert 'register("sw.js")' in index, "index.html must register sw.js"
+
+# The cache name is a hash of the precached files, so changing any of them forces a new VERSION
+# (old caches are then cleared). Run `python3 scripts/check-site.py --update-sw` after editing them.
+digest = hashlib.sha256()
+for value in precache:
+    if value != "./":
+        digest.update(value.encode() + b"\0" + (ROOT / value).read_bytes() + b"\0")
+expected = "ww-" + digest.hexdigest()[:12]
+version = re.search(r'const VERSION = "([^"]+)";', sw)
+assert version, "sw.js must define const VERSION"
+if version.group(1) != expected:
+    if "--update-sw" in sys.argv:
+        (ROOT / "sw.js").write_text(sw.replace(version.group(0), f'const VERSION = "{expected}";'))
+        print(f"Updated sw.js VERSION {version.group(1)} -> {expected}")
+    else:
+        sys.exit(f"FAIL: precached files changed but sw.js VERSION was not bumped "
+                 f"(has {version.group(1)}, content needs {expected}). "
+                 "Run: python3 scripts/check-site.py --update-sw")
 build = (ROOT / "scripts" / "build-site.py").read_text()
 assert '"sw.js"' in build, "build-site.py must stage sw.js"
 print("PASS: HTML references, assets, metadata, manifest, FAQ structured data, service worker and JavaScript syntax")

@@ -55,7 +55,8 @@ Booking requests are not stored in this repository or a site database. FormSubmi
 
 ## Offline support, drafts and calendar holds
 
-- `sw.js` caches the site so it opens without a connection. Pages are fetched fresh first (edits appear right away); fonts and images come from the cache. **Bump `VERSION` in `sw.js` whenever a precached file changes.** `check-site.py` confirms every precached file exists and is staged.
+- `sw.js` caches the site so it opens without a connection. Pages are fetched fresh first (edits appear right away); fonts and images come from the cache. `check-site.py` confirms every precached file exists and is staged.
+- **Service worker version guard.** `VERSION` in `sw.js` is a hash of the precached files (`ww-` + the first 12 hex digits of SHA-256 over each file's path and bytes, in `PRECACHE` order). Visitors' old caches are cleared only when `VERSION` changes, so `check-site.py`, and therefore the deploy workflow, fails when any precached file (including `index.html`) changed without a matching `VERSION`. After editing those files, run `python3 scripts/check-site.py --update-sw` to rewrite `VERSION`, and commit `sw.js` with the change. `.gitattributes` keeps LF line endings so the hash is the same on every OS.
 - An unsent booking request survives a reload in the same tab (`sessionStorage`, cleared after sending or starting over). Nothing is kept after the tab closes.
 - If the visitor is offline when they press Send, the page skips the network and opens the copy/email fallback with an offline note.
 - After a successful send, **Hold the date in my calendar** downloads a `.ics` entry marked TENTATIVE (3-hour placeholder in St. Louis time). It says the date is confirmed only when the venue replies.
