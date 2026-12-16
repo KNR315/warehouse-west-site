@@ -690,8 +690,9 @@ function renderEvents(){
 // Valid UPCOMING entries from today on (St. Louis date), soonest first. Malformed entries are skipped.
 function upcoming(){
   const today = stlToday(), hhmm = /^([01]\d|2[0-3]):[0-5]\d$/;
+  const realDate = v => /^\d{4}-\d{2}-\d{2}$/.test(v) && new Date(v + "T00:00:00Z").toISOString().startsWith(v); // rejects e.g. 2027-02-30
   return UPCOMING.filter(e => {
-    const good = e && typeof e.name === "string" && e.name.trim() && /^\d{4}-\d{2}-\d{2}$/.test(e.date) && hhmm.test(e.start) && (e.end == null || hhmm.test(e.end));
+    const good = e && typeof e.name === "string" && e.name.trim() && typeof e.date === "string" && realDate(e.date) && hhmm.test(e.start) && (e.end == null || hhmm.test(e.end));
     if (!good) console.warn("UPCOMING entry skipped (needs name, date YYYY-MM-DD, start HH:MM):", e);
     return good && e.date >= today;
   }).sort((a, b) => (a.date + a.start).localeCompare(b.date + b.start)).map(e => {

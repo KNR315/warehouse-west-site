@@ -92,7 +92,11 @@ try {
 
   await page.goto(BASE + "#book");
   await page.fill("#fDate", "2027-03-14"); await page.selectOption("#fTime", "22");
-  await page.evaluate(() => { const o = new Option("Comedy night; afterparty"); $("#fType").append(o); $("#fType").value = o.value; });
+  // The custom option is added only after the hash navigation to #book has settled, then confirmed before moving on,
+  // so the SUMMARY check below tests escaping rather than which option happened to be selected.
+  await page.waitForFunction(() => !document.querySelector("#book").hidden && S.step === 2);
+  await page.evaluate(() => { const o = new Option("Comedy night; afterparty"); $("#fType").append(o); $("#fType").value = o.value; $("#fType").dispatchEvent(new Event("change", { bubbles:true })); });
+  ok(await page.inputValue("#fType") === "Comedy night; afterparty", "custom event type selected before sending");
   await page.click('[data-step="2"] [data-next]');
   await page.fill("#fName", "Test Person"); await page.fill("#fPhone", "314-555-0100"); await page.fill("#fEmail", "t@example.com");
   await page.fill("#fMsg", "Line one, with comma; and semicolon\nline two ✨ ünïcödé " + "x".repeat(80));
@@ -101,6 +105,7 @@ try {
   ok(ctx.posts.length === 1, "exactly one (mocked) FormSubmit POST");
   const body = JSON.parse(ctx.posts[0] || "{}");
   ok(body.Website === "https://knr315.github.io/warehouse-west-site/" && body.Email === "t@example.com", "POST carries website link and contact");
+  ok(body["Event type"] === "Comedy night; afterparty", "POST carries the selected event type: " + body["Event type"]);
   const doneText = await page.textContent("#done");
   ok(/submitted/.test(doneText) && !/(delivered|confirmed|reserved|booked)\b/i.test(await page.textContent("#doneMsg")),
     "success text says submitted, never delivered or reserved");
@@ -118,7 +123,8 @@ try {
   ok(unfolded.includes("DTEND;TZID=America/Chicago:20270315T010000"), "DTEND crosses midnight");
   ok(unfolded.includes("DTSTAMP:20261216T120000Z") && /UID:.+@warehousewest/.test(unfolded), "DTSTAMP in UTC and UID present");
   ok(unfolded.includes("STATUS:TENTATIVE") && unfolded.includes("Not confirmed"), "hold is TENTATIVE and says not confirmed");
-  ok(unfolded.includes("Comedy night\\; afterparty"), "semicolon escaped in SUMMARY");
+  const summary = unfolded.split("\r\n").find(l => l.startsWith("SUMMARY:"));
+  ok(summary === "SUMMARY:TENTATIVE: Comedy night\\; afterparty at Warehouse West", "semicolon escaped in SUMMARY: " + summary);
   await page.reload();
   ok(await page.inputValue("#fName") === "", "reload after sending shows an empty form");
 
@@ -147,7 +153,8 @@ try {
     { name:"Spring <b>Showcase</b>", date:"2027-03-20", start:"19:30", space:"stage", desc:"Fixture; not a real event", url:"javascript:alert(1)" },
     { name:"Yesterday Show", date:"2026-12-15", start:"20:00" },
     { name:"Tonight Show", date:"2026-12-16", start:"20:00", end:"01:00", space:"bar", url:"https://example.com/tickets" },
-    { name:"Malformed", date:"03/01/2027", start:"8pm" }
+    { name:"Malformed", date:"03/01/2027", start:"8pm" },
+    { name:"No such day", date:"2027-02-30", start:"20:00" }
   ];`;
   const evCtx = await newContext();
   await evCtx.route(url => url.href.startsWith(BASE) && /\/warehouse-west-site\/(index\.html)?$/.test(url.pathname), async route => {
@@ -185,6 +192,11 @@ try {
   await evCtx.close();
 
   /* ---------- service worker under the project path ---------- */
+  const { createHash } = await import("node:crypto");
+  const siteSw = readFileSync(join(SITE, "sw.js"), "utf8"), h = createHash("sha256");
+  for (const f of JSON.parse("[" + siteSw.match(/const PRECACHE = \[(.*?)\];/s)[1] + "]")) if (f !== "./") h.update(Buffer.concat([Buffer.from(f + "\0"), readFileSync(join(SITE, f)), Buffer.from("\0")]));
+  ok(siteSw.includes(`const VERSION = "ww-${h.digest("hex").slice(0, 12)}";`), "published sw.js VERSION matches the published precached files");
+
   const swCtx = await newContext();
   const p = await swCtx.newPage();
   await p.goto(BASE);

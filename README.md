@@ -13,7 +13,7 @@ Static venue website for Warehouse West, 1397 Hamilton Ave, St. Louis. HTML, CSS
 3. Open [Actions → WarehouseWest — Validate and publish](https://github.com/KNR315/warehouse-west-site/actions/workflows/pages.yml), select **Run workflow**, and run it on `main`. Future pushes to `main` validate and publish automatically. Pull requests validate without deploying.
 4. Confirm both `validate` and `deploy` are green, then open the publication URL.
 
-The workflow checks HTML field references, local assets, metadata, the app manifest and JavaScript syntax, then runs the browser tests (below). Any failure stops the run before the Pages artifact is uploaded, so a broken site is never deployed. It stages an explicit list of public site files in `_site/`; README files, scripts, tests, `package.json`/`node_modules` and Git metadata are excluded (`build-site.py` fails if any of them end up in `_site/`). If `Configure Pages` reports that the site is missing, complete step 2 and rerun the failed workflow.
+The workflow checks HTML field references, local assets, metadata, the app manifest, FAQ structured data, the service worker and JavaScript syntax, then runs the browser tests (below). Any failure stops the run before the Pages artifact is uploaded, so a broken site is never deployed. It stages an explicit list of public site files in `_site/`; README files, scripts, tests, `package.json`/`node_modules` and Git metadata are excluded (`build-site.py` fails if any of them end up in `_site/`). If `Configure Pages` reports that the site is missing, complete step 2 and rerun the failed workflow.
 
 ## Local checks and preview
 
@@ -47,15 +47,31 @@ Find `SITE SETTINGS` near the bottom of `index.html`. `SPACES` contains rates, d
 
 ## Upcoming dated events
 
-`UPCOMING` in `SITE SETTINGS` is empty by default, and nothing extra shows on the site while it is. Add an entry only once a date is confirmed:
+`UPCOMING` in `SITE SETTINGS` (near the bottom of `index.html`) is empty by default, and nothing extra shows on the site while it is. Add an entry only once a date is confirmed.
 
-```js
-const UPCOMING = [
-  { name:"Comedy Night", date:"2027-02-14", start:"20:00", end:"23:00", space:"stage", desc:"Doors at 7:30.", url:"https://example.com/tickets" }
-];
-```
+### How to add an upcoming event
 
-`date` is `YYYY-MM-DD` and times are 24-hour `HH:MM` in St. Louis time. `end` (default: 3 hours after the start; an end before the start means after midnight), `space` (a `SPACES` id), `desc` and `url` (`https://` links only) are optional. When at least one entry is today or later, the Events tab shows an **Upcoming** list with an **Add to calendar** `.ics` download per event, and the page adds schema.org `Event` structured data for each one. Entries whose date has passed (St. Louis date) are hidden automatically; malformed entries are skipped with a console warning. Editing `UPCOMING` changes `index.html`, so run `python3 scripts/check-site.py --update-sw` afterwards. The browser tests exercise this with a temporary fixture injected at test time; the committed list stays empty.
+1. On GitHub, open `index.html` and click the pencil icon (**Edit this file**).
+2. Search the file (Ctrl+F / Cmd+F) for `const UPCOMING = [];`.
+3. Replace that one line with your event, following this pattern. **This is an example only: the name, date, description and link below are placeholders, not a real event, and must not be published as-is.**
+
+   ```js
+   const UPCOMING = [
+     { name:"EXAMPLE Event Name", date:"2027-01-30", start:"20:00", end:"23:30", space:"stage", desc:"EXAMPLE description: doors at 7:30.", url:"https://example.com/your-ticket-link" }
+   ];
+   ```
+
+   For two or more events, put a comma after each `}` except the last one.
+4. Click **Commit changes**. The site checks run automatically; when they are green on `main`, the event is live. If a check is red, open the failed run in the **Actions** tab to see why (most often a missing quote, comma or bracket).
+
+Field rules:
+
+- `name`, `date` and `start` are required. `date` is `YYYY-MM-DD`; times are 24-hour `HH:MM` in St. Louis time (8 PM is `20:00`).
+- `end` is optional (default: 3 hours after the start). An end earlier than the start means after midnight.
+- `space` is optional: `bar`, `stage`, `both` or `upstairs` (the `SPACES` ids).
+- `desc` is optional text. `url` is optional and must start with `https://`; other links are ignored.
+
+When at least one entry is today or later, the Events tab shows an **Upcoming** list with an **Add to calendar** `.ics` download per event, and the page adds schema.org `Event` structured data for each one. Entries whose date has passed (St. Louis date) hide themselves, so old entries can be deleted whenever convenient. Malformed entries (for example a wrong date format or a date that does not exist, like `2027-02-30`) are skipped with a console warning. No service-worker step is needed after editing (see **Offline support** below). The browser tests exercise this with a temporary fixture injected at test time; the committed list stays empty.
 
 ## Booking delivery
 
@@ -68,7 +84,7 @@ Booking requests are not stored in this repository or a site database. FormSubmi
 ## Offline support, drafts and calendar holds
 
 - `sw.js` caches the site so it opens without a connection. Pages are fetched fresh first (edits appear right away); fonts and images come from the cache. `check-site.py` confirms every precached file exists and is staged.
-- **Service worker version guard.** `VERSION` in `sw.js` is a hash of the precached files (`ww-` + the first 12 hex digits of SHA-256 over each file's path and bytes, in `PRECACHE` order). Visitors' old caches are cleared only when `VERSION` changes, so `check-site.py`, and therefore the deploy workflow, fails when any precached file (including `index.html`) changed without a matching `VERSION`. After editing those files, run `python3 scripts/check-site.py --update-sw` to rewrite `VERSION`, and commit `sw.js` with the change. `.gitattributes` keeps LF line endings so the hash is the same on every OS.
+- **Service worker version.** Visitors' old offline caches are cleared only when `VERSION` in `sw.js` changes. `scripts/build-site.py` (run by the deploy workflow) writes the correct `VERSION` into the published `_site/sw.js` on every build: `ww-` plus the first 12 hex digits of a SHA-256 hash of the precached files' paths and bytes, in `PRECACHE` order. Any change to a precached file (including `index.html`, an image or a font) therefore gets a new cache name automatically, even when the edit was made in GitHub's web editor. The committed `sw.js` value is informational: `check-site.py` prints a note when it is stale, and `python3 scripts/check-site.py --update-sw` rewrites it (optional). The browser tests confirm the published `VERSION` matches the published files. `.gitattributes` keeps LF line endings so the hash is the same on every OS.
 - An unsent booking request survives a reload in the same tab (`sessionStorage`, cleared after sending or starting over). Nothing is kept after the tab closes.
 - If the visitor is offline when they press Send, the page skips the network and opens the copy/email fallback with an offline note.
 - After a successful send, **Hold the date in my calendar** downloads a `.ics` entry marked TENTATIVE (3-hour placeholder in St. Louis time). It says the date is confirmed only when the venue replies.

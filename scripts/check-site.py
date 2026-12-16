@@ -99,8 +99,9 @@ for value in precache:
         asset(value)
 assert 'register("sw.js")' in index, "index.html must register sw.js"
 
-# The cache name is a hash of the precached files, so changing any of them forces a new VERSION
-# (old caches are then cleared). Run `python3 scripts/check-site.py --update-sw` after editing them.
+# The cache name is a hash of the precached files. build-site.py stamps the correct value into the
+# published _site/sw.js on every build, so a stale committed VERSION never blocks or breaks a deploy.
+# `python3 scripts/check-site.py --update-sw` also rewrites the committed copy (optional, keeps it tidy).
 digest = hashlib.sha256()
 for value in precache:
     if value != "./":
@@ -113,9 +114,8 @@ if version.group(1) != expected:
         (ROOT / "sw.js").write_text(sw.replace(version.group(0), f'const VERSION = "{expected}";'))
         print(f"Updated sw.js VERSION {version.group(1)} -> {expected}")
     else:
-        sys.exit(f"FAIL: precached files changed but sw.js VERSION was not bumped "
-                 f"(has {version.group(1)}, content needs {expected}). "
-                 "Run: python3 scripts/check-site.py --update-sw")
+        print(f"Note: committed sw.js VERSION is {version.group(1)}; build-site.py publishes {expected}. "
+              "Optional: python3 scripts/check-site.py --update-sw")
 build = (ROOT / "scripts" / "build-site.py").read_text()
-assert '"sw.js"' in build, "build-site.py must stage sw.js"
+assert '"sw.js"' in build and "const VERSION" in build, "build-site.py must stage sw.js and stamp its VERSION"
 print("PASS: HTML references, assets, metadata, manifest, FAQ structured data, service worker and JavaScript syntax")
